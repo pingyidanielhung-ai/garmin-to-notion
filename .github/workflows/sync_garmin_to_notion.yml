@@ -8,21 +8,19 @@ on:
       GARMIN_ACTIVITIES_FETCH_LIMIT:
         type: number
         default: 10
+
 env:
-  TZ: 'America/Toronto'
+  TZ: 'Europe/Berlin'
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
-
       - name: Install dependencies
         run: uv sync
-
       - name: Run script
         env:
           GARMIN_AUTH_TOKEN: ${{ secrets.GARMIN_AUTH_TOKEN }}
@@ -31,10 +29,13 @@ jobs:
           NOTION_PR_DB_ID: ${{ secrets.NOTION_PR_DB_ID }}
           NOTION_STEPS_DB_ID: ${{ secrets.NOTION_STEPS_DB_ID }}
           NOTION_SLEEP_DB_ID: ${{ secrets.NOTION_SLEEP_DB_ID }}
+          NOTION_STRENGTH_DB_ID: ${{ secrets.NOTION_STRENGTH_DB_ID }}
           GARMIN_ACTIVITIES_FETCH_LIMIT: ${{ inputs.GARMIN_ACTIVITIES_FETCH_LIMIT || '10' }}
-          TZ: 'America/Toronto'
+          STRENGTH_FETCH_LIMIT: '300'
+          TZ: 'Europe/Berlin'
         run: |
           uv run python -m src.workflows.garmin-activities
           uv run python -m src.workflows.personal-records
           uv run python -m src.workflows.daily-steps
           uv run python -m src.workflows.sleep-data
+          uv run python -m src.workflows.strength-exercises
