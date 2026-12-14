@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytz
 from dotenv import load_dotenv, dotenv_values
@@ -6,8 +6,7 @@ from dotenv import load_dotenv, dotenv_values
 from src.helpers import get_garmin_client, get_notion_client
 
 # Constants
-local_tz = pytz.timezone("America/Toronto")
-
+local_tz = pytz.timezone("Europe/Berlin")
 # Load environment variables
 load_dotenv()
 CONFIG = dotenv_values()
@@ -90,19 +89,23 @@ def create_sleep_data(client, database_id, sleep_data, skip_zero_sleep=True):
 
 def main():
     load_dotenv()
-
-    # Initialize Garmin and Notion clients using environment variables
     garmin_client, _ = get_garmin_client()
     notion_client, notion_dbs = get_notion_client()
-
     database_id = notion_dbs.sleep
 
-    data = get_sleep_data(garmin_client)
-    if data:
-        sleep_date = data.get('dailySleepDTO', {}).get('calendarDate')
-        if sleep_date and not sleep_data_exists(notion_client, database_id, sleep_date):
-            create_sleep_data(notion_client, database_id, data, skip_zero_sleep=True)
-
+    days_back = 365
+    today = datetime.today().date()
+    for i in range(days_back):
+        day = (today - timedelta(days=i)).isoformat()
+        try:
+            data = garmin_client.get_sleep_data(day)
+        except Exception as e:
+            print(f"Skipped {day}: {e}")
+            continue
+        if data:
+            sleep_date = data.get('dailySleepDTO', {}).get('calendarDate')
+            if sleep_date and not sleep_data_exists(notion_client, database_id, sleep_date):
+                create_sleep_data(notion_client, database_id, data, skip_zero_sleep=True)
 
 if __name__ == '__main__':
     main()
