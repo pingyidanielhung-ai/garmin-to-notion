@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timedelta
 
 import pytz
@@ -96,6 +97,7 @@ def main():
     days_back = 365
     today = datetime.today().date()
     for i in range(days_back):
+        time.sleep(0.5)
         day = (today - timedelta(days=i)).isoformat()
         try:
             data = garmin_client.get_sleep_data(day)
